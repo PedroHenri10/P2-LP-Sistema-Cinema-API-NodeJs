@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import Venda from '../models/Venda.js';
 import Sessao from '../models/Sessao.js'; 
+import AssentoVendido from '../models/AssentoVendido.js';
  
 export default {
     async search(req, res) {
@@ -31,8 +32,14 @@ export default {
             if (!sessaoAtual) {
                 return res.status(404).json({ error: 'Sessão não encontrada' });
             }
+            if (!sessaoAtual.sala) {
+                return res.status(409).json({ error: 'A sala da sessão não está disponível' });
+            }
             const inicioSessao = new Date(`${sessaoAtual.data}T${sessaoAtual.horario}`);
-            if (!Number.isNaN(inicioSessao.getTime()) && inicioSessao < new Date()) {
+            if (Number.isNaN(inicioSessao.getTime())) {
+                return res.status(400).json({ error: 'Data ou horário da sessão inválido' });
+            }
+            if (inicioSessao < new Date()) {
                 return res.status(400).json({ error: 'Não é possível vender uma sessão passada' });
             }
             if (assentos.some(assento =>
@@ -43,19 +50,29 @@ export default {
                 return res.status(400).json({ error: 'Assento fora da capacidade da sala' });
             }
             
-            const vendasExistentes = await Venda.find({ sessao: sessao });
-            let ocupados = [];
-            vendasExistentes.forEach(v => {
-                ocupados = [...ocupados, ...v.assentos];
-            });
- 
-            const temErro = assentos.some(lugar => ocupados.includes(lugar));
-            if (temErro) {
-                return res.status(400).json({ error: 'Assento já ocupado' });
+            const session = await mongoose.startSession();
+            try {
+                let novaVenda;
+                await session.withTransaction(async () => {
+                    await AssentoVendido.insertMany(
+                        assentos.map(assento => ({ sessao, assento })),
+                        { session, ordered: true }
+                    );
+                    [novaVenda] = await Venda.create([{
+                        ...req.body,
+                        assentos,
+                        valorTotal: Number(sessaoAtual.preco) * assentos.length
+                    }], { session });
+                });
+                res.status(201).json(novaVenda);
+            } catch (err) {
+                if (err?.code === 11000) {
+                    return res.status(409).json({ error: 'Assento já ocupado' });
+                }
+                throw err;
+            } finally {
+                await session.endSession();
             }
- 
-            const novaVenda = await Venda.create(req.body);
-            res.status(201).json(novaVenda);
         } catch (err) {
             res.status(400).json({ error: err.message });
         }
@@ -87,6 +104,10 @@ if (!mongoose.isValidObjectId(req.params.id)) {
             }
 const venda = await Venda.findByIdAndDelete(req.params.id);
             if (!venda) return res.status(404).json({ error: 'Venda não encontrada' });
+            await AssentoVendido.deleteMany({
+                sessao: venda.sessao,
+                assento: { $in: venda.assentos }
+            });
             res.json({ ok: true });
         } catch (err) {
             res.status(500).json({ error: err.message });
@@ -99,11 +120,8 @@ const venda = await Venda.findByIdAndDelete(req.params.id);
             if (!mongoose.isValidObjectId(sessaoId)) {
                 return res.status(400).json({ error: 'sessaoId inválido' });
             }
-            const vendas = await Venda.find({ sessao: sessaoId });
-            let ocupados = [];
-            vendas.forEach(v => {
-                ocupados = [...ocupados, ...v.assentos];
-            });
+            const reservas = await AssentoVendido.find({ sessao: sessaoId }).select('assento -_id');
+            const ocupados = reservas.map(reserva => reserva.assento);
             res.json(ocupados);
         } catch (err) {
             res.status(500).json({ error: err.message });
