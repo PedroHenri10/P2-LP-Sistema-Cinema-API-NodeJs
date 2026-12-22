@@ -60,3 +60,11 @@ test('sales reject invalid sessions and repeated seats', async () => {
     assert.equal(repeatedSeats.response.status, 400);
     assert.equal(repeatedSeats.body.error, 'Assentos repetidos');
 });
+
+test('sales search filters by buyer name', async () => {
+    const { response, body } = await request('/vendas?busca=Lionel');
+
+    assert.equal(response.status, 200);
+    assert.ok(Array.isArray(body));
+    assert.ok(body.every(venda => venda.comprador.toLowerCase().includes('lionel')));
+});
