@@ -9,6 +9,16 @@ async function request(path) {
     return { response, body };
 }
 
+async function post(path, payload) {
+    const response = await fetch(`${baseUrl}${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
+    const body = await response.json();
+    return { response, body };
+}
+
 test('API health endpoint responds successfully', async () => {
     const { response, body } = await request('/');
 
@@ -32,6 +42,21 @@ test('invalid resource identifiers are rejected', async () => {
     assert.equal(body.error, 'ID inválido');
 });
 
-after(() => {
-    process.exitCode = 0;
+test('sales reject invalid sessions and repeated seats', async () => {
+    const invalidSession = await post('/vendas', {
+        sessao: 'invalido',
+        assentos: [1],
+        comprador: 'Teste',
+        valorTotal: 1
+    });
+    assert.equal(invalidSession.response.status, 400);
+
+    const repeatedSeats = await post('/vendas', {
+        sessao: '64c8b6f5a3d4e13b8a000001',
+        assentos: [1, 1],
+        comprador: 'Teste',
+        valorTotal: 999
+    });
+    assert.equal(repeatedSeats.response.status, 400);
+    assert.equal(repeatedSeats.body.error, 'Assentos repetidos');
 });
