@@ -17,6 +17,31 @@ export default {
     async store(req, res) {
         try {
             const { sessao, assentos } = req.body;
+            if (!mongoose.isValidObjectId(sessao)) {
+                return res.status(400).json({ error: 'Sessão inválida' });
+            }
+            if (!Array.isArray(assentos) || assentos.length === 0) {
+                return res.status(400).json({ error: 'Informe ao menos um assento' });
+            }
+            if (new Set(assentos).size !== assentos.length) {
+                return res.status(400).json({ error: 'Assentos repetidos' });
+            }
+
+            const sessaoAtual = await Sessao.findById(sessao).populate('sala');
+            if (!sessaoAtual) {
+                return res.status(404).json({ error: 'Sessão não encontrada' });
+            }
+            const inicioSessao = new Date(`${sessaoAtual.data}T${sessaoAtual.horario}`);
+            if (!Number.isNaN(inicioSessao.getTime()) && inicioSessao < new Date()) {
+                return res.status(400).json({ error: 'Não é possível vender uma sessão passada' });
+            }
+            if (assentos.some(assento =>
+                !Number.isInteger(assento) ||
+                assento < 1 ||
+                assento > sessaoAtual.sala.capacidade
+            )) {
+                return res.status(400).json({ error: 'Assento fora da capacidade da sala' });
+            }
             
             const vendasExistentes = await Venda.find({ sessao: sessao });
             let ocupados = [];
@@ -71,6 +96,9 @@ const venda = await Venda.findByIdAndDelete(req.params.id);
     async listOcupados(req, res) {
         try {
             const { sessaoId } = req.params;
+            if (!mongoose.isValidObjectId(sessaoId)) {
+                return res.status(400).json({ error: 'sessaoId inválido' });
+            }
             const vendas = await Venda.find({ sessao: sessaoId });
             let ocupados = [];
             vendas.forEach(v => {

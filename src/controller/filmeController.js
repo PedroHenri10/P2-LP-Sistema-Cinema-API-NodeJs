@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import Filme from '../models/Filme.js'; 
+import Sessao from '../models/Sessao.js';
  
 export default {
     async index(req, res) {
@@ -51,7 +52,12 @@ const filme = await Filme.findById(req.params.id);
     async update(req, res) {
         try {
 if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: 'ID inválido' });
-const filme = await Filme.findByIdAndUpdate(req.params.id, req.body, { new: true });
+            const filme = await Filme.findByIdAndUpdate(
+                req.params.id,
+                req.body,
+                { new: true, runValidators: true }
+            );
+            if (!filme) return res.status(404).json({ error: 'Filme não encontrado' });
             res.json(filme);
         } catch (err) {
             res.status(500).json({ error: err.message });
@@ -61,7 +67,15 @@ const filme = await Filme.findByIdAndUpdate(req.params.id, req.body, { new: true
     async destroy(req, res) {
         try {
 if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: 'ID inválido' });
-await Filme.findByIdAndDelete(req.params.id);
+            const sessoes = await Sessao.exists({ filme: req.params.id });
+            if (sessoes) {
+                return res.status(409).json({
+                    error: 'Não é possível excluir um filme associado a sessões'
+                });
+            }
+
+            const filme = await Filme.findByIdAndDelete(req.params.id);
+            if (!filme) return res.status(404).json({ error: 'Filme não encontrado' });
             res.json({ ok: true });
         } catch (err) {
             res.status(500).json({ error: err.message });

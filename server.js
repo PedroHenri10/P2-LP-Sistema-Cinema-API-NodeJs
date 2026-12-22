@@ -15,10 +15,6 @@ app.use(express.json());
  
 const mongoUri = process.env.MONGO_URI;
  
-mongoose.connect(mongoUri)
-    .then(() => console.log('Conectado ao MongoDB com sucesso!'))
-    .catch((err) => console.error('Erro na conexão com o Banco:', err));
- 
 app.use('/filmes', filmesRoutes);
 app.use('/salas', salasRoutes);
 app.use('/sessoes', sessoesRoutes);
@@ -29,4 +25,13 @@ app.get('/', (req, res) => {
 });
  
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Servidor rodando em http://localhost:${PORT}`)); 
+
+mongoose.connect(mongoUri)
+    .then(() => {
+        console.log('Conectado ao MongoDB com sucesso!');
+        app.listen(PORT, () => console.log(`Servidor rodando em http://localhost:${PORT}`));
+    })
+    .catch((err) => {
+        console.error('Erro na conexão com o Banco:', err);
+        process.exitCode = 1;
+    });
