@@ -6,7 +6,15 @@ import AssentoVendido from '../models/AssentoVendido.js';
 export default {
     async search(req, res) {
         try {
-            const vendas = await Venda.find().populate({path: 'sessao',
+            const busca = req.query.busca?.trim();
+            const filtro = {};
+            if (busca) {
+                const textoSeguro = busca.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                filtro.$or = [{ comprador: { $regex: textoSeguro, $options: 'i' } }];
+                if (mongoose.isValidObjectId(busca)) filtro.$or.push({ _id: busca });
+            }
+
+            const vendas = await Venda.find(filtro).populate({path: 'sessao',
                 populate: {path: 'filme sala'}
         });
             res.json(vendas);
