@@ -34,6 +34,7 @@ Este é o **Backend** do sistema de gerenciamento de cinema. Trata-se de uma API
     ```env
     MONGO_URI=mongodb+srv://<username>:<password>@cluster_URL.exemplo.mongodb.net/cinema?retryWrites=true&w=majority
     PORT=3000
+    CORS_ORIGIN=http://127.0.0.1:5500
     ```
 
 4.  **Popular o Banco de Dados (Opcional):**
@@ -90,6 +91,10 @@ Abaixo estão os endpoints disponíveis conforme implementado nos Controllers.
 
 *   `npm start`: Inicia o servidor com `node server.js`.
 *   `npm run seed`: Executa o script `seed.js` para popular o banco.
+*   `npm test`: Executa os testes de fumaça contra a API local.
+
+Para produção, defina `CORS_ORIGIN` com a origem exata do frontend. O valor `*` é
+mantido apenas como fallback para instalações locais.
 
 Autor
 
