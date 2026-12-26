@@ -110,12 +110,23 @@ const venda = await Venda.findById(req.params.id)
 if (!mongoose.isValidObjectId(req.params.id)) {
                 return res.status(400).json({ error: 'ID inválido' });
             }
-const venda = await Venda.findByIdAndDelete(req.params.id);
+            const session = await mongoose.startSession();
+            let venda;
+            try {
+                await session.withTransaction(async () => {
+                    venda = await Venda.findByIdAndDelete(req.params.id, { session });
+                    if (!venda) return;
+
+                    await AssentoVendido.deleteMany({
+                        sessao: venda.sessao,
+                        assento: { $in: venda.assentos }
+                    }, { session });
+                });
+            } finally {
+                await session.endSession();
+            }
+
             if (!venda) return res.status(404).json({ error: 'Venda não encontrada' });
-            await AssentoVendido.deleteMany({
-                sessao: venda.sessao,
-                assento: { $in: venda.assentos }
-            });
             res.json({ ok: true });
         } catch (err) {
             res.status(500).json({ error: err.message });
