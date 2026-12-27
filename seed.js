@@ -20,6 +20,21 @@ const filmes = [
   { "_id": "64c8b6f5a3d4e13b8a000008", "titulo": "Anabelle", "genero": "Terror", "duracao": 100, "classificacao": "16", "sinopse": "" }
 ];
 
+const filmesAdicionais = [
+  { titulo: "Ainda Estou Aqui", genero: "Drama", duracao: 137, classificacao: "14", sinopse: "Uma família enfrenta as consequências do desaparecimento de um de seus integrantes durante a ditadura brasileira." },
+  { titulo: "Duna: Parte Dois", genero: "Ficção científica", duracao: 166, classificacao: "14", sinopse: "Paul Atreides une forças aos Fremen enquanto enfrenta escolhas que podem transformar o destino de Arrakis." },
+  { titulo: "F1: O Filme", genero: "Drama", duracao: 155, classificacao: "12", sinopse: "Um piloto veterano retorna às pistas para ajudar uma equipe de Fórmula 1 a competir no mais alto nível." },
+  { titulo: "Superman", genero: "Ação", duracao: 129, classificacao: "12", sinopse: "Clark Kent tenta equilibrar suas origens kryptonianas com sua vida humana enquanto protege Metrópolis." },
+  { titulo: "Lilo & Stitch", genero: "Aventura", duracao: 108, classificacao: "10", sinopse: "Uma garota havaiana forma uma família improvável com um alienígena fugitivo." },
+  { titulo: "Como Treinar o Seu Dragão", genero: "Aventura", duracao: 125, classificacao: "10", sinopse: "Um jovem viking cria um vínculo inesperado com um dragão e desafia a tradição de sua aldeia." },
+  { titulo: "Matrix", genero: "Ficção científica", duracao: 136, classificacao: "12", sinopse: "Um programador descobre que a realidade que conhece é uma simulação controlada por máquinas." },
+  { titulo: "De Volta para o Futuro", genero: "Ficção científica", duracao: 116, classificacao: "10", sinopse: "Um adolescente viaja acidentalmente ao passado e precisa garantir que seus pais se conheçam." },
+  { titulo: "Jurassic Park: O Parque dos Dinossauros", genero: "Aventura", duracao: 127, classificacao: "12", sinopse: "Uma visita a um parque de dinossauros recriados por engenharia genética se transforma em uma luta pela sobrevivência." },
+  { titulo: "Titanic", genero: "Romance", duracao: 194, classificacao: "12", sinopse: "Dois jovens de mundos diferentes se conhecem a bordo do transatlântico Titanic." },
+  { titulo: "O Rei Leão", genero: "Animação", duracao: 88, classificacao: "Livre", sinopse: "Um jovem leão precisa encontrar coragem para assumir seu lugar no ciclo da vida." },
+  { titulo: "Forrest Gump: O Contador de Histórias", genero: "Drama", duracao: 142, classificacao: "12", sinopse: "A trajetória de um homem cuja vida simples cruza momentos marcantes da história dos Estados Unidos." }
+];
+
 const salas = [
   { "_id": "74c8b6f5a3d4e13b8b000001", "nome": "Sala VIP", "capacidade": 30, "ativa": true },
   { "_id": "74c8b6f5a3d4e13b8b000002", "nome": "Sala 1", "capacidade": 50, "ativa": true },
@@ -67,6 +82,17 @@ async function seed() {
         } else {
             console.log('ℹFilmes já existem. Pulando...');
         }
+
+        const resultadoFilmesAdicionais = await Filme.bulkWrite(
+            filmesAdicionais.map(filme => ({
+                updateOne: {
+                    filter: { titulo: filme.titulo },
+                    update: { $setOnInsert: filme },
+                    upsert: true
+                }
+            }))
+        );
+        console.log(`${resultadoFilmesAdicionais.upsertedCount} filmes adicionais inseridos; filmes existentes preservados.`);
 
         const countSalas = await Sala.countDocuments();
         if (countSalas === 0) {
